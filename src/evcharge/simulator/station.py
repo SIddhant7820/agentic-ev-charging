@@ -9,6 +9,7 @@ class Station:
         self.power_kw = power_kw
         self.dt = dt_hours
         self.price = 1.0
+        
         self.active = []
         self.queue = []
 

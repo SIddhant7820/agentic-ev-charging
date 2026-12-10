@@ -1,3 +1,6 @@
+# creates cars that arrive randomly more arrivals in 
+# morning and evening with battery level and location
+
 import math
 from dataclasses import dataclass
 import numpy as np
