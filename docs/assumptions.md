@@ -44,3 +44,32 @@ Everything here is simulated. No real charging or survey data is used.
   than its charger's max rate, and total station power never exceeds the cap (checked by tests).
 - Policies: equal, energy (default), urgency. Urgency needs driver deadlines, added in the
   scheduling step.
+
+## Recommender, management simulator and reward (ManagementEnv)
+- Prices are fixed: time-of-day energy tariff + a fixed service fee per station (2.5-4.0 INR/kWh,
+  PLACEHOLDERS below the placeholder cap). The AI controls no price.
+- Station profit is the service fee x kWh served, so it can only grow by serving more EVs.
+- Each EV is shown the nearest, cheapest and most-free-slots stations (within 10 km). The recommender
+  highlights one of these three with a nudge. Drivers still choose using the random-forest choice model.
+- Prices are rescaled (12.5 INR -> 1.3) into the price range the choice model was trained on.
+  The choice model itself was trained on synthetic data and has not been retrained for INR.
+- All EVs arriving in one step see the same station state. A pending counter makes the recommender
+  assume each recommended EV follows, so it does not send everyone to one station.
+- Travel time uses an assumed average speed of 30 km/h.
+- Waiting time is measured per EV. EVs still queued at the end of the day are counted at their
+  current wait, so waits are not under-reported.
+- Reward = margin - 2 INR x queued EV-minutes - 100 INR x abandoned drivers. The 2 and 100 are design
+  weights, not measured values. Results should be checked against other weights.
+- The agent's action is a per-station ranking bias (+/- 20 minutes). Zero bias is the plain recommender.
+- The earlier price-control environment and baselines are kept as a legacy research experiment.
+
+## Recalibration after the first management experiment
+- The first run had demand above capacity (about 17 MWh accepted per day against about 11.6 MWh delivered
+  and about 14.4 MWh of cap), so queues grew all day and waits reached about 4 hours. Routing cannot fix
+  that, so strategies looked almost identical.
+- Arrival rate lowered from 10 to 5 EVs per step (about 70% of capacity on average, above capacity in
+  the morning and evening peaks). Chosen from the capacity arithmetic, not tuned to favour a strategy.
+  A rate of 10 is kept only as a stress scenario.
+- Driver patience added: a queued driver gives up after 45 minutes (ASSUMPTION).
+- Station margin is now booked on energy actually delivered, not when a driver joins.
+- Waits include EVs still queued at the end of the day and EVs that gave up.

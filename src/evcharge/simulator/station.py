@@ -10,13 +10,14 @@ class Session:
     remaining_kwh: float
     max_kw: float
     dwell_left: Optional[float] = None   # steps until the driver leaves (set by the scheduling step)
+    waited: int = 0                      # steps spent in the queue
 
 
 class Station:
-    """One charging station with slots, a queue, and an optional shared power limit."""
+    """One charging station with slots, a queue, an optional shared power limit and driver patience."""
 
     def __init__(self, station_id, x, y, slots, power_kw, dt_hours,
-                 power_limit_kw=None, policy="energy"):
+                 power_limit_kw=None, policy="energy", max_wait_steps=None):
         self.id = station_id
         self.x, self.y = x, y
         self.slots = slots
@@ -24,15 +25,21 @@ class Station:
         self.dt = dt_hours
         self.power_limit_kw = power_limit_kw  # None = no cap
         self.policy = policy
+        self.max_wait_steps = max_wait_steps  # None = drivers wait forever
         self.price = 1.0
         self.active = []
         self.queue = []
         self.last_power_kw = 0.0
+        self.wait_log = []                    # wait (steps) of every EV that started charging
+        self.reneged_waits = []               # wait (steps) of every EV that gave up in the queue
+        self.reneged_last = 0                 # number of EVs that gave up in the latest step
 
     def reset(self):
         self.active, self.queue = [], []
         self.price = 1.0
         self.last_power_kw = 0.0
+        self.wait_log, self.reneged_waits = [], []
+        self.reneged_last = 0
 
     def duration_steps(self, energy_kwh):
         return max(1, math.ceil(energy_kwh / (self.power_kw * self.dt)))
@@ -58,6 +65,7 @@ class Station:
         s = Session(float(energy_kwh), float(max_kw or self.power_kw), dwell_steps)
         if len(self.active) < self.slots:
             self.active.append(s)
+            self.wait_log.append(0)
         else:
             self.queue.append(s)
 
@@ -70,7 +78,8 @@ class Station:
         return [s.remaining_kwh for s in self.active]   # "energy"
 
     def tick(self):
-        """Advance one time step: share power, deliver energy, admit queued EVs."""
+        """Advance one step: share power, deliver energy, admit queued EVs, drop impatient ones.
+        Returns the energy delivered (kWh) in this step."""
         delivered = 0.0
         if self.active:
             max_kw = [min(s.max_kw, self.power_kw) for s in self.active]
@@ -85,7 +94,21 @@ class Station:
         self.last_power_kw = delivered / self.dt
         self.active = [s for s in self.active if s.remaining_kwh > 1e-6]
         while self.queue and len(self.active) < self.slots:
-            self.active.append(self.queue.pop(0))
+            s = self.queue.pop(0)
+            self.wait_log.append(s.waited)
+            self.active.append(s)
+        for s in self.queue:
+            s.waited += 1
+        self.reneged_last = 0
+        if self.max_wait_steps is not None:
+            keep = []
+            for s in self.queue:
+                if s.waited > self.max_wait_steps:
+                    self.reneged_last += 1
+                    self.reneged_waits.append(s.waited)
+                else:
+                    keep.append(s)
+            self.queue = keep
         return delivered
 
     @property
