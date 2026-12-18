@@ -1,0 +1,4 @@
+,profit,revenue,served,abandon_rate,avg_queue,load_imbalance,peak_station_kw,avg_station_kw,cap_violation_steps
+random,8437.429,20743.619,747.5,0.222,103.433,0.08,120.0,95.967,0.0
+fixed_fee,14849.662,26100.404,700.6,0.271,92.558,0.141,120.0,93.693,0.0
+greedy_load,15489.635,25351.821,615.1,0.36,44.06,0.051,120.0,97.514,0.0

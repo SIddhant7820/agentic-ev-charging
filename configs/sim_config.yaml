@@ -6,4 +6,25 @@ price_min: 0.5
 price_max: 2.5
 episode_steps: 96      # 15-minute steps = 1 day
 battery_kwh: 45
-arrival_rate_per_step: 3
+arrival_rate_per_step: 10
+
+area_km: 20
+search_radius_km: 10
+use_nudges: false
+
+tariff:
+  currency: INR
+  # PLACEHOLDER near the Rs 9-9.5/unit reported for Maharashtra EV stations; verify in the MERC rates order
+  base_inr_per_kwh: 9.5
+  # Scenario switch: false = flat tariff, true = central-guideline style solar / non-solar multipliers
+  tod_enabled: true
+  solar_start_hour: 9
+  solar_end_hour: 17        # MERC solar window 9-17 (central guideline uses 9-16)
+  solar_multiplier: 0.7     # MoP 2024 guideline multiplier, applied as a scenario
+  nonsolar_multiplier: 1.3
+  # PLACEHOLDERS, not verified regulatory values
+  service_fee_inr_per_kwh: 3.0
+  service_fee_cap_inr_per_kwh: 5.0
+
+station_power_limit_kw: 120   # ASSUMPTION: grid-connection cap per station (4 slots x 60 kW = 240 kW possible); null = no cap
+power_policy: energy          # how the cap is shared: equal | energy | urgency
