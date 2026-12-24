@@ -58,8 +58,12 @@ class Station:
         per_step = max(self._nominal_rate() * self.dt, 1e-6)
         rem = [s.remaining_kwh for s in self.active]
         soonest = min(rem) / per_step if rem else 0.0
-        mean_active = (sum(rem) / len(rem)) / per_step if rem else 1.0
-        return soonest + len(self.queue) * mean_active / self.slots
+        if self.queue:   # queued EVs have not started: use their full energy need
+            q = [x.remaining_kwh for x in self.queue]
+            session = (sum(q) / len(q)) / per_step
+        else:
+            session = (sum(rem) / len(rem)) / per_step if rem else 1.0
+        return soonest + len(self.queue) * session / self.slots
 
     def add_ev(self, energy_kwh, max_kw=None, dwell_steps=None):
         s = Session(float(energy_kwh), float(max_kw or self.power_kw), dwell_steps)
