@@ -1,3 +1,8 @@
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
 import numpy as np
 import pandas as pd
 import streamlit as st
@@ -5,6 +10,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
+from evcharge.user_model.choice_model import MODEL_PATH, train
 from evcharge.simulator.environment import load_config
 from evcharge.simulator.management_env import ManagementEnv
 from evcharge.optimization.feasibility import feasible_options
@@ -17,6 +23,13 @@ st.title("AI-based smart EV charging station management (simulation demo)")
 st.caption("Simulated data. Tariff, service fee and power-cap values are placeholders "
            "(see docs/assumptions.md). Run this app from the repository root.")
 
+@st.cache_resource(show_spinner="Training the driver model (first run only)...")
+def ensure_model():
+    if not MODEL_PATH.exists():
+        train()
+
+
+ensure_model()
 cfg0 = load_config()
 T = int(cfg0["episode_steps"])
 area = float(cfg0.get("area_km", 20.0))
@@ -61,7 +74,7 @@ for s in env.stations:
                  "Power now (kW)": round(s.last_power_kw, 1),
                  "Price (INR/kWh)": round(s.price, 2),
                  "Service fee (INR/kWh)": env.fees[s.id]})
-st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
 
 opts = feasible_options(env, x, y)
 rec = rank(opts, ranker)[0] if opts else None
