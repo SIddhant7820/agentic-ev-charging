@@ -39,5 +39,3 @@ wait_cost_inr_per_ev_min: 2.0 # ASSUMPTION: cost of one EV waiting one minute
 abandon_cost_inr: 100.0       # ASSUMPTION: cost of a driver giving up
 
 max_wait_min: 45             # ASSUMPTION: a queued driver gives up after this many minutes
-
-max_wait_min: 45             # ASSUMPTION: a queued driver gives up after this many minutes

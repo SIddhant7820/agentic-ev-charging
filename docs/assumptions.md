@@ -60,7 +60,7 @@ Everything here is simulated. No real charging or survey data is used.
   current wait, so waits are not under-reported.
 - Reward = margin - 2 INR x queued EV-minutes - 100 INR x abandoned drivers. The 2 and 100 are design
   weights, not measured values. Results should be checked against other weights.
-- The agent's action is a per-station ranking bias (+/- 20 minutes). Zero bias is the plain recommender.
+- The agent's action is a per-station ranking bias (+/- 8 minutes by default in training; bias_scale_min in the config is 20). Zero bias is the plain recommender.
 - The earlier price-control environment and baselines are kept as a legacy research experiment.
 
 ## Recalibration after the first management experiment

@@ -16,28 +16,34 @@ Lower is better for wait, abandon rate and load imbalance; higher is better for 
 
 | Strategy | Avg wait (min) | Abandon rate | Load imbalance | Station margin (INR/day) |
 |---|---|---|---|---|
-| free choice (no recommendation) | 14.3 +- 0.6 | 0.288 +- 0.007 | 0.243 +- 0.005 | 22,604 +- 196 |
-| random recommendation + default option | 13.6 +- 0.4 | 0.235 +- 0.005 | 0.229 +- 0.006 | 23,859 +- 219 |
-| nearest station + information only | 14.2 +- 0.6 | 0.269 +- 0.005 | 0.231 +- 0.004 | 23,104 +- 183 |
-| nearest station + default option | 14.5 +- 0.5 | 0.226 +- 0.006 | 0.222 +- 0.005 | 24,638 +- 169 |
-| least-wait + information only | 12.9 +- 0.6 | 0.272 +- 0.006 | 0.232 +- 0.005 | 23,020 +- 178 |
-| **least-wait + default option (our recommender)** | **10.4 +- 0.5** | **0.192 +- 0.005** | **0.180 +- 0.006** | **25,935 +- 187** |
-| least-wait + learned RL bias (TD3, see below) | 10.8 +- 0.5 | 0.195 +- 0.005 | 0.191 +- 0.005 | 25,578 +- 169 |
+| free choice (no recommendation) | 9.5 +- 0.4 | 0.299 +- 0.006 | 0.217 +- 0.004 | 22,273 +- 155 |
+| random recommendation + default option | 11.0 +- 0.3 | 0.247 +- 0.006 | 0.231 +- 0.005 | 23,771 +- 234 |
+| nearest station + information only | 10.0 +- 0.4 | 0.285 +- 0.006 | 0.215 +- 0.005 | 22,687 +- 175 |
+| nearest station + default option | 10.5 +- 0.3 | 0.231 +- 0.006 | 0.204 +- 0.005 | 24,538 +- 156 |
+| least-wait + information only | 9.3 +- 0.4 | 0.284 +- 0.006 | 0.214 +- 0.004 | 22,759 +- 176 |
+| **least-wait + default option (our recommender)** | **7.7 +- 0.3** | **0.198 +- 0.005** | **0.168 +- 0.005** | **25,763 +- 172** |
 
 ![Strategy comparison](results/fig_baselines_tod.png)
 
-What this shows, in this simulation:
+In this simulation, at the assumed nudge strength:
 
-- The least-wait recommender with a default-option nudge cuts average wait by about 27% against free choice
-  (and about 24% against random recommendations), and lowers abandonment from 28.8% to 19.2%.
-- Smart ranking matters, not only showing a default: random and least-wait use the same nudge, and least-wait
-  is clearly better.
-- Recommending the nearest station does not reduce waiting. Everyone is sent to the same close stations.
-- Station margin rises because fewer drivers are lost, not because anything got more expensive.
-- Station power never exceeded the cap in any run (`cap_violation_steps` = 0).
-- A flat-tariff scenario gives the same picture (average wait 15.2 min for free choice, 11.6 min for our recommender).
+- The recommender cuts average wait by about 19% against free choice (9.5 to 7.7 min) and
+  lowers abandonment from 29.9% to 19.8%.
+- Ranking matters: random recommendations with the same nudge do much worse.
+- Recommending the nearest station does not reduce waiting.
+- A flat tariff gives a similar picture (10.3 min free choice, 8.4 min recommender).
 
-The size of the default-option benefit depends on an assumed nudge strength (see limitations).
+### Sensitivity to the nudge assumption
+
+| Default-option effect | Free choice wait | Recommender wait | Free choice abandon | Recommender abandon |
+|---|---|---|---|---|
+| 2.06x (assumed) | 9.5 | 7.7 | 0.299 | 0.198 |
+| 1.75x | 8.7 | 8.5 | 0.295 | 0.247 |
+| 1.5x | 9.4 | 9.0 | 0.301 | 0.258 |
+| 1.25x | 9.3 | 9.3 | 0.308 | 0.288 |
+
+The waiting-time benefit depends heavily on the assumed nudge strength: below 2.06x it is under 4%.
+The reduction in abandonment is smaller but remains (about 2 to 5 percentage points).
 
 ## What the system does
 
@@ -99,7 +105,7 @@ src/evcharge/
   baselines/                       legacy price-control baselines
   notify.py                        template-based driver messages
 dashboard/streamlit_app.py         interactive demo
-tests/                             29 automated tests
+tests/                             30 automated tests
 docs/assumptions.md                every assumption, with what is synthetic
 results/                           saved tables and charts
 ~~~
@@ -114,7 +120,7 @@ python -m venv .venv
 pip install -r requirements.txt
 pip install -e .
 python -m evcharge.user_model.choice_model     # trains the driver model; run once (models/ is not in git)
-pytest -q                                      # 29 tests
+pytest -q                                      # 30 tests
 python -m evcharge.evaluation.management_experiments   # main comparison, takes a few minutes
 python -m evcharge.evaluation.make_chart       # saves results/fig_baselines_*.png
 streamlit run dashboard/streamlit_app.py       # run from the repository root
@@ -128,6 +134,8 @@ python -m evcharge.rl.evaluate_bias_agent --names td3_res_s0
 ~~~
 
 ## RL experiment (negative result)
+
+Note: the RL results below were produced before the driver-patience fix and have not been rerun.
 
 We trained a TD3 agent to adjust a per-station ranking bias (+- 8 minutes) on top of the least-wait
 recommender, starting from zero bias so it begins as the plain recommender. After 30,000 steps (about 312

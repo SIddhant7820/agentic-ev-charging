@@ -107,7 +107,7 @@ class Station:
         if self.max_wait_steps is not None:
             keep = []
             for s in self.queue:
-                if s.waited > self.max_wait_steps:
+                if s.waited >= self.max_wait_steps:
                     self.reneged_last += 1
                     self.reneged_waits.append(s.waited)
                 else:
